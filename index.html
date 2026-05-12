@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ファミリーノート</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@300;400;500;700&family=Shippori+Mincho:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #FAF7F2; --warm: #F0EAE0; --sand: #E8DDD0;
+    --clay: #C9A882; --terracotta: #B87355; --deep: #6B4C35;
+    --ink: #2C1F14; --sky: #8AAFC0; --blush: #D4A0A0; --gold: #C9A448;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Zen Maru Gothic', sans-serif; background: var(--cream); color: var(--ink); min-height: 100vh; overflow-x: hidden; }
+
+  header { background: var(--deep); color: var(--cream); padding: 16px 20px 12px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(44,31,20,0.3); }
+  .header-title { font-family: 'Shippori Mincho', serif; font-size: 20px; font-weight: 600; letter-spacing: 0.08em; }
+  .header-subtitle { font-size: 10px; opacity: 0.6; letter-spacing: 0.15em; margin-top: 2px; }
+  .header-btn { background: var(--clay); color: white; border: none; border-radius: 20px; padding: 8px 16px; font-family: 'Zen Maru Gothic', sans-serif; font-size: 13px; cursor: pointer; }
+
+  .tabs { display: flex; background: var(--warm); border-bottom: 2px solid var(--sand); }
+  .tab { flex: 1; padding: 12px 8px; text-align: center; font-size: 12px; cursor: pointer; color: var(--clay); border-bottom: 3px solid transparent; transition: all 0.2s; letter-spacing: 0.05em; }
+  .tab.active { color: var(--deep); border-bottom-color: var(--terracotta); font-weight: 700; background: var(--cream); }
+
+  .view { display: none; padding: 16px; }
+  .view.active { display: block; }
+
+  .tree-container { overflow: auto; padding-bottom: 20px; -webkit-overflow-scrolling: touch; }
+  .tree-wrap { position: relative; margin: 0 auto; }
+  .tree-node { display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: transform 0.15s; position: absolute; }
+  .tree-node:hover { transform: scale(1.06); }
+  .tree-avatar { width: 54px; height: 54px; border-radius: 50%; border: 3px solid var(--clay); background: var(--sand); display: flex; align-items: center; justify-content: center; font-size: 22px; overflow: hidden; position: relative; }
+  .tree-avatar img { width: 100%; height: 100%; object-fit: cover; position: absolute; top:0; left:0; }
+  .tree-avatar.male { border-color: var(--sky); }
+  .tree-avatar.female { border-color: var(--blush); }
+  .tree-avatar.self { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+  .tree-name { font-size: 10px; margin-top: 4px; text-align: center; color: var(--deep); font-weight: 600; max-width: 72px; line-height: 1.3; }
+  .tree-relation { font-size: 9px; color: var(--clay); text-align: center; max-width: 72px; }
+  .tree-call { font-size: 9px; color: var(--terracotta); text-align: center; max-width: 72px; margin-top: 1px; font-weight: 600; }
+  .tree-section-label { position: absolute; left: 0; right: 0; text-align: center; font-size: 10px; color: var(--clay); letter-spacing: 0.12em; font-weight: 700; }
+  .tree-legend { display: flex; gap: 16px; font-size: 10px; color: var(--clay); align-items: center; justify-content: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+
+  .search-bar { position: relative; margin-bottom: 16px; }
+  .search-bar input { width: 100%; padding: 12px 16px 12px 42px; border: 2px solid var(--sand); border-radius: 24px; background: white; font-family: 'Zen Maru Gothic', sans-serif; font-size: 14px; color: var(--ink); outline: none; transition: border-color 0.2s; }
+  .search-bar input:focus { border-color: var(--clay); }
+  .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 16px; opacity: 0.4; }
+  .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .person-card { background: white; border-radius: 16px; padding: 16px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; box-shadow: 0 2px 8px rgba(44,31,20,0.08); border: 1.5px solid var(--sand); transition: all 0.2s; position: relative; overflow: hidden; }
+  .person-card::before { content:''; position:absolute; top:0; left:0; right:0; height:4px; background:var(--clay); }
+  .person-card.male::before { background: var(--sky); }
+  .person-card.female::before { background: var(--blush); }
+  .person-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(44,31,20,0.12); }
+  .card-avatar { width:64px; height:64px; border-radius:50%; background:var(--sand); display:flex; align-items:center; justify-content:center; font-size:26px; overflow:hidden; position:relative; border:2px solid var(--sand); }
+  .card-avatar img { width:100%; height:100%; object-fit:cover; position:absolute; top:0; left:0; }
+  .card-name { font-size:13px; font-weight:700; color:var(--deep); text-align:center; line-height:1.3; }
+  .card-relation { font-size:11px; color:var(--clay); background:var(--warm); padding:2px 10px; border-radius:10px; }
+  .card-age { font-size:11px; color:var(--ink); opacity:0.6; }
+  .card-birthday-badge { font-size:10px; color:var(--terracotta); font-weight:600; }
+
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(44,31,20,0.5); z-index:200; align-items:flex-end; justify-content:center; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:var(--cream); border-radius:24px 24px 0 0; width:100%; max-width:500px; max-height:92vh; overflow-y:auto; padding:0 0 40px; animation:slideUp 0.3s ease; }
+  @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+  .modal-handle { width:36px; height:4px; background:var(--sand); border-radius:2px; margin:12px auto 0; }
+  .modal-header { padding:16px 20px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--sand); }
+  .modal-title { font-family:'Shippori Mincho',serif; font-size:18px; font-weight:600; color:var(--deep); }
+  .modal-close { background:var(--sand); border:none; border-radius:50%; width:32px; height:32px; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .header-save-btn { background:var(--terracotta); color:white; border:none; border-radius:16px; padding:7px 14px; font-family:'Zen Maru Gothic',sans-serif; font-size:13px; font-weight:700; cursor:pointer; }
+  .relation-hint { font-size:10px; color:white; background:var(--clay); padding:2px 8px; border-radius:8px; font-weight:600; letter-spacing:0.05em; flex-shrink:0; }
+
+  .detail-hero { background:linear-gradient(135deg,var(--deep) 0%,var(--terracotta) 100%); padding:28px 20px 24px; display:flex; align-items:center; gap:16px; }
+  .detail-avatar { width:80px; height:80px; border-radius:50%; border:3px solid rgba(255,255,255,0.5); background:rgba(255,255,255,0.2); display:flex; align-items:center; justify-content:center; font-size:32px; overflow:hidden; position:relative; flex-shrink:0; }
+  .detail-avatar img { width:100%; height:100%; object-fit:cover; position:absolute; top:0; left:0; }
+  .detail-hero-info { color:white; }
+  .detail-hero-name { font-family:'Shippori Mincho',serif; font-size:22px; font-weight:600; line-height:1.2; }
+  .detail-hero-kana { font-size:12px; opacity:0.7; margin-top:2px; }
+  .detail-hero-relation { display:inline-block; background:rgba(255,255,255,0.2); padding:4px 12px; border-radius:12px; font-size:12px; margin-top:8px; }
+  .detail-body { padding:20px; }
+  .info-section { background:white; border-radius:16px; padding:16px; margin-bottom:12px; border:1px solid var(--sand); }
+  .info-section-title { font-size:11px; color:var(--clay); font-weight:700; letter-spacing:0.1em; margin-bottom:12px; }
+  .info-row { display:flex; gap:12px; margin-bottom:10px; align-items:flex-start; }
+  .info-row:last-child { margin-bottom:0; }
+  .info-icon { font-size:16px; flex-shrink:0; margin-top:1px; }
+  .info-label { font-size:10px; color:var(--clay); margin-bottom:2px; }
+  .info-value { font-size:14px; color:var(--ink); line-height:1.4; }
+  .memo-box { background:#FFFDF8; border:1.5px dashed var(--sand); border-radius:12px; padding:14px; font-size:13px; color:var(--ink); line-height:1.7; white-space:pre-wrap; min-height:60px; }
+  .detail-actions { display:flex; gap:10px; margin-top:16px; }
+  .btn-edit { flex:1; padding:14px; background:var(--deep); color:white; border:none; border-radius:14px; font-family:'Zen Maru Gothic',sans-serif; font-size:14px; cursor:pointer; font-weight:500; }
+  .btn-delete { padding:14px 18px; background:white; color:#C47070; border:1.5px solid #E0BFBF; border-radius:14px; font-family:'Zen Maru Gothic',sans-serif; font-size:14px; cursor:pointer; }
+
+  .form-body { padding:20px; }
+  .form-group { margin-bottom:18px; }
+  .form-label { font-size:12px; color:var(--clay); font-weight:700; margin-bottom:6px; display:block; letter-spacing:0.05em; }
+  .form-input { width:100%; padding:12px 14px; border:2px solid var(--sand); border-radius:12px; background:white; font-family:'Zen Maru Gothic',sans-serif; font-size:14px; color:var(--ink); outline:none; transition:border-color 0.2s; appearance:none; -webkit-appearance:none; }
+  .form-input:focus { border-color:var(--clay); }
+  textarea.form-input { min-height:90px; resize:vertical; line-height:1.6; }
+  .gender-select { display:flex; gap:10px; }
+  .gender-option { flex:1; padding:10px; border:2px solid var(--sand); border-radius:12px; text-align:center; cursor:pointer; font-size:13px; transition:all 0.2s; background:white; }
+  .gender-option.selected.male { border-color:var(--sky); background:#EEF4F8; color:var(--sky); font-weight:700; }
+  .gender-option.selected.female { border-color:var(--blush); background:#FBF2F2; color:var(--blush); font-weight:700; }
+  .photo-upload { display:flex; flex-direction:column; align-items:center; gap:12px; padding:20px; border:2px dashed var(--sand); border-radius:16px; cursor:pointer; background:white; }
+  .photo-preview { width:80px; height:80px; border-radius:50%; background:var(--sand); display:flex; align-items:center; justify-content:center; font-size:32px; overflow:hidden; position:relative; }
+  .photo-preview img { width:100%; height:100%; object-fit:cover; position:absolute; top:0; left:0; border-radius:50%; }
+  .photo-upload-text { font-size:13px; color:var(--clay); }
+  .form-save-btn { width:100%; padding:16px; background:linear-gradient(135deg,var(--deep),var(--terracotta)); color:white; border:none; border-radius:16px; font-family:'Zen Maru Gothic',sans-serif; font-size:15px; font-weight:700; cursor:pointer; margin-top:8px; }
+
+  /* 関係ピッカー */
+  .rel-anchor-list { border:2px solid var(--sand); border-radius:12px; background:white; max-height:180px; overflow-y:auto; margin-bottom:10px; }
+  .rel-anchor-item { padding:11px 14px; display:flex; align-items:center; gap:10px; cursor:pointer; border-bottom:1px solid var(--sand); transition:background 0.15s; font-size:13px; }
+  .rel-anchor-item:last-child { border-bottom:none; }
+  .rel-anchor-item:hover { background:var(--warm); }
+  .rel-anchor-item.selected { background:#F0EAE0; font-weight:700; }
+  .rel-anchor-avatar { width:30px; height:30px; border-radius:50%; background:var(--sand); display:flex; align-items:center; justify-content:center; font-size:13px; overflow:hidden; position:relative; flex-shrink:0; }
+  .rel-anchor-avatar img { width:100%; height:100%; object-fit:cover; position:absolute; top:0; left:0; }
+  .rel-type-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .rel-type-btn { padding:12px 6px; border:2px solid var(--sand); border-radius:12px; text-align:center; cursor:pointer; font-size:11px; background:white; transition:all 0.2s; line-height:1.5; white-space:pre-line; }
+  .rel-type-btn:hover { border-color:var(--clay); background:var(--warm); }
+  .rel-type-btn.selected { border-color:var(--terracotta); background:#FBF0EA; font-weight:700; color:var(--terracotta); }
+  .rel-icon { font-size:18px; display:block; margin-bottom:2px; }
+  .rel-summary { background:var(--warm); border-radius:10px; padding:10px 14px; font-size:12px; color:var(--deep); margin-top:8px; line-height:1.6; min-height:36px; }
+  .current-link-item { display:flex; align-items:center; gap:10px; padding:10px 12px; background:white; border:1.5px solid var(--sand); border-radius:10px; margin-bottom:6px; font-size:12px; color:var(--ink); }
+  .current-link-type { font-size:16px; flex-shrink:0; }
+  .current-link-text { flex:1; line-height:1.5; }
+  .current-link-name { font-weight:700; color:var(--deep); }
+  .current-link-del { background:#FBF2F2; border:1.5px solid #E0BFBF; color:#C47070; border-radius:8px; padding:4px 10px; font-size:12px; cursor:pointer; flex-shrink:0; font-family:'Zen Maru Gothic',sans-serif; }
+  .current-link-del:hover { background:#F5E0E0; }
+  .no-links-msg { font-size:12px; color:var(--clay); padding:8px 12px; background:var(--warm); border-radius:10px; margin-bottom:8px; }
+
+  .birthday-banner { background:linear-gradient(135deg,#FFF3E0,#FFE0B2); border:1.5px solid #FFCC80; border-radius:14px; padding:12px 16px; margin-bottom:16px; display:flex; align-items:center; gap:12px; }
+  .birthday-banner-icon { font-size:24px; }
+  .birthday-banner-text { font-size:13px; color:#E65100; line-height:1.5; }
+  .birthday-banner-name { font-weight:700; }
+  .notice { background:white; border:1.5px solid var(--sand); border-radius:14px; padding:12px 16px; margin-bottom:14px; font-size:12px; color:var(--clay); line-height:1.7; text-align:center; }
+  .empty-state { text-align:center; padding:60px 20px; color:var(--clay); }
+  .empty-state-icon { font-size:48px; margin-bottom:16px; }
+  .empty-state-text { font-size:14px; line-height:1.7; }
+
+  /* 設定ビュー */
+  .settings-section { background:white; border-radius:16px; padding:18px; margin-bottom:14px; border:1.5px solid var(--sand); }
+  .settings-title { font-size:14px; font-weight:700; color:var(--deep); margin-bottom:6px; }
+  .settings-desc { font-size:12px; color:var(--clay); line-height:1.7; margin-bottom:12px; }
+  .settings-btn { width:100%; padding:13px; background:var(--deep); color:white; border:none; border-radius:12px; font-family:'Zen Maru Gothic',sans-serif; font-size:14px; cursor:pointer; font-weight:600; }
+  .danger-btn { background:white; color:#C47070; border:1.5px solid #E0BFBF; }
+
+  /* 誕生日ビュー */
+  .bd-month-label { font-size:13px; font-weight:700; color:var(--deep); margin:16px 0 8px; padding-left:4px; border-left:3px solid var(--clay); padding-left:10px; }
+  .bd-card { background:white; border-radius:14px; padding:14px 16px; display:flex; align-items:center; gap:14px; margin-bottom:10px; border:1.5px solid var(--sand); cursor:pointer; }
+  .bd-card:hover { background:var(--warm); }
+  .bd-avatar { width:48px; height:48px; border-radius:50%; background:var(--sand); display:flex; align-items:center; justify-content:center; font-size:20px; overflow:hidden; position:relative; flex-shrink:0; }
+  .bd-avatar img { width:100%; height:100%; object-fit:cover; position:absolute; top:0; left:0; }
+  .bd-info { flex:1; }
+  .bd-name { font-size:14px; font-weight:700; color:var(--deep); }
+  .bd-sub { font-size:11px; color:var(--clay); margin-top:2px; }
+  .bd-date { font-size:13px; color:var(--terracotta); font-weight:700; margin-top:4px; }
+  .bd-today-badge { font-size:10px; background:var(--terracotta); color:white; padding:2px 8px; border-radius:10px; margin-left:6px; vertical-align:middle; }
+  .bd-empty { text-align:center; padding:30px; color:var(--clay); font-size:13px; line-height:1.8; }
+
+  /* 印刷 */
+  @media print {
+    body > *:not(#print-area) { display:none !important; }
+    #print-area { display:block !important; padding:20px; font-family:sans-serif; }
+    .print-title { font-size:20px; font-weight:700; margin-bottom:16px; border-bottom:2px solid #ccc; padding-bottom:8px; }
+    .print-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .print-card { break-inside:avoid; border:1px solid #ddd; border-radius:8px; padding:12px; display:flex; gap:10px; align-items:flex-start; }
+    .print-avatar { width:44px; height:44px; border-radius:50%; background:#eee; display:flex; align-items:center; justify-content:center; font-size:18px; overflow:hidden; position:relative; flex-shrink:0; }
+    .print-avatar img { width:100%; height:100%; object-fit:cover; position:absolute; top:0; left:0; }
+    .print-name { font-size:13px; font-weight:700; }
+    .print-sub { font-size:10px; color:#888; margin-top:1px; }
+    .print-info { font-size:10px; color:#555; margin-top:4px; line-height:1.6; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="header-title">🌿 ファミリーノート</div>
+    <div class="header-subtitle">親戚備忘録</div>
+  </div>
+  <button class="header-btn" onclick="openAddForm()">＋ 追加</button>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('tree')">🌳 ツリー</div>
+  <div class="tab" onclick="switchTab('cards')">👤 一覧</div>
+  <div class="tab" onclick="switchTab('birthday')">🎂 誕生日</div>
+  <div class="tab" onclick="switchTab('settings')">⚙️ 設定</div>
+</div>
+
+<div class="view active" id="view-tree">
+  <div id="tree-birthday-area"></div>
+  <div class="tree-legend">
+    <div class="legend-item"><svg width="28" height="10"><line x1="0" y1="5" x2="28" y2="5" stroke="#E8DDD0" stroke-width="2"/></svg>親子</div>
+    <div class="legend-item"><svg width="28" height="10"><line x1="0" y1="3" x2="28" y2="3" stroke="#C9A448" stroke-width="2"/><line x1="0" y1="7" x2="28" y2="7" stroke="#C9A448" stroke-width="2"/></svg>配偶者</div>
+  </div>
+  <div class="notice">👆 人物をタップすると詳細を表示</div>
+  <div class="tree-container">
+    <div class="tree-wrap" id="tree-wrap"></div>
+  </div>
+</div>
+
+<div class="view" id="view-cards">
+  <div class="search-bar">
+    <span class="search-icon">🔍</span>
+    <input type="text" placeholder="名前・続柄で検索..." oninput="filterCards(this.value)">
+  </div>
+  <div class="card-grid" id="card-grid"></div>
+</div>
+
+<div class="view" id="view-birthday">
+  <div id="birthday-content"></div>
+</div>
+
+<div class="view" id="view-settings">
+  <div class="settings-section">
+    <div class="settings-title">📤 データのバックアップ</div>
+    <p class="settings-desc">全データをJSONファイルに書き出します。大切に保管してね！</p>
+    <button class="settings-btn" onclick="exportData()">📥 エクスポート（書き出し）</button>
+  </div>
+  <div class="settings-section">
+    <div class="settings-title">📂 データの復元</div>
+    <p class="settings-desc">以前エクスポートしたJSONファイルを読み込みます。現在のデータは上書きされます。</p>
+    <button class="settings-btn" onclick="document.getElementById('import-file').click()">📤 インポート（読み込み）</button>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(this)">
+  </div>
+  <div class="settings-section">
+    <div class="settings-title">🖨️ 印刷する</div>
+    <p class="settings-desc">人物カード一覧を印刷します（メモは非表示）。</p>
+    <button class="settings-btn" onclick="printView()">🖨️ 印刷する</button>
+  </div>
+  <div class="settings-section danger">
+    <div class="settings-title">🗑️ 全データ削除</div>
+    <p class="settings-desc">登録した全データを消去します。元に戻せません。</p>
+    <button class="settings-btn danger-btn" onclick="clearAllData()">全データを削除する</button>
+  </div>
+</div>
+
+<!-- 印刷用（非表示） -->
+<div id="print-area" style="display:none"></div>
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div id="detail-content"></div>
+  </div>
+</div>
+
+<!-- フォーム -->
+<div class="modal-overlay" id="form-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title" id="form-modal-title">人物を追加</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="header-save-btn" onclick="savePerson()">💾 保存</button>
+        <button class="modal-close" onclick="closeFormModal()">✕</button>
+      </div>
+    </div>
+    <div class="form-body">
+      <input type="hidden" id="edit-id">
+
+      <div class="form-group">
+        <label class="form-label">📸 顔写真</label>
+        <div class="photo-upload" onclick="document.getElementById('photo-input').click()">
+          <div class="photo-preview" id="photo-preview-circle"><span id="photo-placeholder">👤</span></div>
+          <div class="photo-upload-text">タップして写真を選ぶ</div>
+        </div>
+        <input type="file" id="photo-input" accept="image/*" style="display:none" onchange="handlePhotoUpload(this)">
+        <input type="hidden" id="photo-data">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">👤 名前（フルネーム）</label>
+        <input type="text" class="form-input" id="f-name" placeholder="例：田中 花子">
+      </div>
+      <div class="form-group">
+        <label class="form-label">🔤 ふりがな</label>
+        <input type="text" class="form-input" id="f-kana" placeholder="例：たなか はなこ">
+      </div>
+      <div class="form-group">
+        <label class="form-label" style="display:flex;justify-content:space-between;align-items:center">
+          <span>🏷️ 続柄メモ（自分から見た呼び方）</span>
+          <span class="relation-hint">伯＝年上　叔＝年下</span>
+        </label>
+        <input type="text" class="form-input" id="f-relation" placeholder="例：母方のおば、父のいとこ" list="relation-list">
+        <datalist id="relation-list">
+          <option value="祖父（父方）"><option value="祖母（父方）"><option value="祖父（母方）"><option value="祖母（母方）">
+          <option value="父"><option value="母"><option value="夫"><option value="妻">
+          <option value="兄"><option value="姉"><option value="弟"><option value="妹">
+          <option value="息子"><option value="娘"><option value="伯父（父方）"><option value="伯母（父方）">
+          <option value="伯父（母方）"><option value="伯母（母方）"><option value="いとこ"><option value="本人">
+        </datalist>
+      </div>
+      <div class="form-group">
+        <label class="form-label">⚥ 性別</label>
+        <div class="gender-select">
+          <div class="gender-option male selected" id="gender-male" onclick="selectGender('male')">♂ 男性</div>
+          <div class="gender-option female" id="gender-female" onclick="selectGender('female')">♀ 女性</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">💬 呼び名（ツリーに表示）</label>
+        <input type="text" class="form-input" id="f-nickname" placeholder="例：こーじおじ、おじいちゃん">
+      </div>
+      <div class="form-group">
+        <label class="form-label">🎂 誕生日</label>
+        <input type="date" class="form-input" id="f-birthday">
+      </div>
+      <div class="form-group">
+        <label class="form-label">📞 電話番号</label>
+        <input type="tel" class="form-input" id="f-phone" placeholder="例：090-1234-5678">
+      </div>
+      <div class="form-group">
+        <label class="form-label">🏠 住所</label>
+        <input type="text" class="form-input" id="f-address" placeholder="例：大阪府大阪市...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">❤️ 好み・趣味</label>
+        <input type="text" class="form-input" id="f-likes" placeholder="例：日本茶、演歌、将棋">
+      </div>
+      <div class="form-group">
+        <label class="form-label">🚫 苦手・注意事項</label>
+        <input type="text" class="form-input" id="f-dislikes" placeholder="例：辛いもの、猫アレルギー">
+      </div>
+
+      <!-- 関係ピッカー -->
+      <div class="form-group">
+        <label class="form-label">🌳 ツリーでの位置</label>
+
+        <!-- 編集時のみ：現在のつながり一覧 -->
+        <div id="current-links-section" style="display:none">
+          <span class="rel-step-title">【現在のつながり】削除できます</span>
+          <div id="current-links-list"></div>
+          <div style="height:12px"></div>
+          <span class="rel-step-title">【新しいつながりを追加】</span>
+        </div>
+
+        <span class="rel-step-title" id="step1-label">① 誰との関係で位置を決めますか？</span>
+        <div class="rel-anchor-list" id="rel-anchor-list"></div>
+        <div id="rel-type-step" style="display:none">
+          <span class="rel-step-title">② その人との関係は？</span>
+          <div class="rel-type-grid" id="rel-type-grid"></div>
+          <div class="rel-summary" id="rel-summary">関係を選んでください</div>
+        </div>
+        <!-- 子供を選んだ時だけ表示：もう1人の親 -->
+        <div id="second-parent-step" style="display:none">
+          <span class="rel-step-title" style="margin-top:12px;display:block">③ もう1人の親は？（任意・省略OK）</span>
+          <div class="rel-anchor-list" id="second-parent-list"></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">📝 メモ・ひとこと</label>
+        <textarea class="form-input" id="f-memo" placeholder="例：毎年お盆に会う。手土産は和菓子が喜ばれる。"></textarea>
+      </div>
+
+      <button class="form-save-btn" onclick="savePerson()">💾 保存する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+// person: {id, name, kana, relation, gender, birthday, phone, address, likes, dislikes, memo, photo}
+// links:  [{from, to, type}]
+//   parent   : from は to の親（from が上世代）
+//   spouse   : from と to は配偶者
+//   older_sib: from は to の兄・姉（from が年上）
+
+let people = [];
+let links  = [];
+
+function loadData() {
+  people = JSON.parse(localStorage.getItem('fn2-people') || '[]');
+  links  = JSON.parse(localStorage.getItem('fn2-links')  || '[]');
+}
+function saveData() {
+  localStorage.setItem('fn2-people', JSON.stringify(people));
+  localStorage.setItem('fn2-links',  JSON.stringify(links));
+}
+function genId() { return Date.now().toString(36) + Math.random().toString(36).substr(2,5); }
+
+// ===== SAMPLE =====
+function loadSample() {
+  if (people.length) return;
+  const p = (id,name,kana,rel,gender,bday,phone,addr,likes,dis,memo) =>
+    ({id,name,kana,relation:rel,gender,birthday:bday,phone,address:addr,likes,dislikes:dis,memo,photo:''});
+  people = [
+    p('p0','自分','','本人','female','','','','','',''),
+    p('p1','田中 健一','たなか けんいち','父','male','1968-03-15','090-1111-2222','大阪府大阪市','ゴルフ、ビール','',''),
+    p('p2','田中 美香','たなか みか','母','female','1970-07-08','090-3333-4444','大阪府大阪市','ガーデニング、コーヒー','甘すぎるもの','誕生日に花を贈ると喜ぶ'),
+    p('p3','田中 義雄','たなか よしお','祖父（父方）','male','1940-05-12','','大阪府堺市','将棋、日本茶','','将棋が得意。話しかけると喜ぶ'),
+    p('p4','田中 幸子','たなか さちこ','祖母（父方）','female','1943-09-23','','大阪府堺市','演歌、料理','辛いもの','手土産は和菓子が喜ばれる'),
+    p('p5','山田 正','やまだ ただし','祖父（母方）','male','1938-11-01','','京都府京都市','囲碁、読書','',''),
+    p('p6','山田 節子','やまだ せつこ','祖母（母方）','female','1941-06-15','','京都府京都市','料理、茶道','',''),
+    p('p7','田中 大輔','たなか だいすけ','兄','male','1995-01-20','080-5555-6666','東京都渋谷区','サッカー、映画','','東京在住。年に2〜3回会う'),
+    p('p8','伊藤 浩二','いとう こうじ','伯父（母方）','male','1965-11-30','','京都府京都市','旅行、カメラ','','話が長い。うなずきながら聞くと◎'),
+  ];
+  links = [
+    {from:'p3',to:'p4',type:'spouse'},      // 父方祖父母は夫婦
+    {from:'p3',to:'p1',type:'parent'},      // 祖父→父
+    {from:'p4',to:'p1',type:'parent'},      // 祖母→父
+    {from:'p5',to:'p6',type:'spouse'},      // 母方祖父母は夫婦
+    {from:'p5',to:'p2',type:'parent'},      // 祖父→母
+    {from:'p6',to:'p2',type:'parent'},      // 祖母→母
+    {from:'p5',to:'p8',type:'parent'},      // 祖父→伯父
+    {from:'p6',to:'p8',type:'parent'},      // 祖母→伯父
+    {from:'p8',to:'p2',type:'older_sib'},   // 伯父は母の兄
+    {from:'p1',to:'p2',type:'spouse'},      // 父母は夫婦
+    {from:'p1',to:'p0',type:'parent'},      // 父→自分
+    {from:'p2',to:'p0',type:'parent'},      // 母→自分
+    {from:'p1',to:'p7',type:'parent'},      // 父→兄
+    {from:'p2',to:'p7',type:'parent'},      // 母→兄
+    {from:'p7',to:'p0',type:'older_sib'},   // 兄は自分の兄
+  ];
+  saveData();
+}
+
+// ===== 世代計算（BFS） =====
+function computeDepths() {
+  const depth = {};
+  people.forEach(p => { depth[p.id] = null; });
+
+  const self = people.find(p => p.relation === '本人') || people[0];
+  if (!self) return depth;
+
+  const queue = [{id: self.id, d: 0}];
+  const visited = new Set([self.id]);
+  depth[self.id] = 0;
+
+  while (queue.length) {
+    const {id, d} = queue.shift();
+
+    links.forEach(lk => {
+      if (lk.type === 'parent') {
+        // from が to の親 → from は to より1世代上
+        if (lk.to === id && !visited.has(lk.from)) {
+          visited.add(lk.from); depth[lk.from] = d - 1; queue.push({id:lk.from, d:d-1});
+        }
+        if (lk.from === id && !visited.has(lk.to)) {
+          visited.add(lk.to); depth[lk.to] = d + 1; queue.push({id:lk.to, d:d+1});
+        }
+      } else {
+        // spouse / older_sib → 同世代
+        const other = lk.from === id ? lk.to : (lk.to === id ? lk.from : null);
+        if (other && !visited.has(other)) {
+          visited.add(other); depth[other] = d; queue.push({id:other, d});
+        }
+      }
+    });
+  }
+
+  // BFS未到達の人を補完
+  let changed = true;
+  while (changed) {
+    changed = false;
+    people.forEach(p => {
+      if (depth[p.id] !== null) return;
+      // 親リンクから推定
+      const pl = links.filter(lk => lk.type==='parent' && lk.to===p.id && depth[lk.from]!==null);
+      if (pl.length) { depth[p.id] = depth[pl[0].from] + 1; changed = true; return; }
+      // 子リンクから推定
+      const cl = links.filter(lk => lk.type==='parent' && lk.from===p.id && depth[lk.to]!==null);
+      if (cl.length) { depth[p.id] = depth[cl[0].to] - 1; changed = true; return; }
+      // spouse/sibから推定
+      const sl = links.filter(lk =>
+        (lk.type==='spouse'||lk.type==='older_sib') && (lk.from===p.id||lk.to===p.id)
+      );
+      for (const lk of sl) {
+        const other = lk.from===p.id ? lk.to : lk.from;
+        if (depth[other] !== null) { depth[p.id] = depth[other]; changed = true; return; }
+      }
+    });
+  }
+  people.forEach(p => { if (depth[p.id] === null) depth[p.id] = 0; });
+  return depth;
+}
+
+// ===== ツリー描画 =====
+const NW=80, NH=102, HGAP=14, VGAP=64, LABEL_H=22;
+
+function renderTree() {
+  const area = document.getElementById('tree-birthday-area');
+  const today = people.filter(p => isBirthdayToday(p.birthday));
+  const soon  = people.filter(p => isBirthdaySoon(p.birthday,14) && !isBirthdayToday(p.birthday));
+  let banners = '';
+  today.forEach(p => { banners += `<div class="birthday-banner"><div class="birthday-banner-icon">🎂</div><div class="birthday-banner-text">今日は<span class="birthday-banner-name">${p.name}</span>さんの誕生日！🎉</div></div>`; });
+  soon.forEach(p  => { banners += `<div class="birthday-banner"><div class="birthday-banner-icon">🎁</div><div class="birthday-banner-text"><span class="birthday-banner-name">${p.name}</span>さんの誕生日まであと少し（${fmtBd(p.birthday)}）</div></div>`; });
+  area.innerHTML = banners;
+
+  const wrap = document.getElementById('tree-wrap');
+  if (!people.length) {
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🌱</div><div class="empty-state-text">まだ誰も登録されていません<br>右上の「＋ 追加」から始めよう！</div></div>`;
+    wrap.style.width=''; wrap.style.height=''; return;
+  }
+
+  const depthMap = computeDepths();
+  const minD = Math.min(...Object.values(depthMap).filter(v=>v!==null));
+  const normD = {};
+  people.forEach(p => { normD[p.id] = (depthMap[p.id]||0) - minD; });
+  const maxD = Math.max(...Object.values(normD));
+
+  // 世代別グループ
+  const levels = {};
+  for (let d=0; d<=maxD; d++) levels[d]=[];
+  people.forEach(p => levels[normD[p.id]].push(p));
+
+  // 各世代内を「兄弟グループ」単位でまとめて並べる
+  function sortLevel(arr) {
+    const placed = new Set(), result = [];
+
+    // 兄弟・配偶者リンクで繋がる人を再帰的にグループ化
+    function collectGroup(id, group) {
+      if (placed.has(id)) return;
+      const p = arr.find(x => x.id === id);
+      if (!p) return;
+      placed.add(id);
+      group.push(p);
+
+      // 配偶者を隣に
+      links.filter(lk => lk.type === 'spouse' && (lk.from === id || lk.to === id))
+        .forEach(lk => {
+          const sid = lk.from === id ? lk.to : lk.from;
+          collectGroup(sid, group);
+        });
+
+      // 兄弟を隣に（older_sibリンクで繋がる人）
+      links.filter(lk => lk.type === 'older_sib' && (lk.from === id || lk.to === id))
+        .forEach(lk => {
+          const sid = lk.from === id ? lk.to : lk.from;
+          collectGroup(sid, group);
+        });
+    }
+
+    // 兄弟グループ内は「年上→年下」順に並べる
+    function sortSibGroup(group) {
+      const visited = new Set();
+      const ordered = [];
+      // older_sibリンクで一番上の兄弟を探す
+      function findOldest(id) {
+        const olderLink = links.find(lk =>
+          lk.type === 'older_sib' && lk.to === id &&
+          group.find(x => x.id === lk.from)
+        );
+        return olderLink ? findOldest(olderLink.from) : id;
+      }
+      // グループ内の先頭（最年長）から順に並べる
+      const roots = group.filter(p => {
+        return !links.some(lk =>
+          lk.type === 'older_sib' && lk.to === p.id &&
+          group.find(x => x.id === lk.from)
+        );
+      });
+      function walk(id) {
+        if (visited.has(id)) return;
+        const p = group.find(x => x.id === id); if (!p) return;
+        visited.add(id);
+        // 配偶者を直後に
+        const sp = links.find(lk => lk.type === 'spouse' && (lk.from === id || lk.to === id));
+        const spouseId = sp ? (sp.from === id ? sp.to : sp.from) : null;
+        ordered.push(p);
+        if (spouseId && !visited.has(spouseId) && group.find(x => x.id === spouseId)) {
+          const spouse = group.find(x => x.id === spouseId);
+          visited.add(spouseId); ordered.push(spouse);
+        }
+        // 次の弟妹へ
+        const younger = links.find(lk => lk.type === 'older_sib' && lk.from === id && group.find(x => x.id === lk.to));
+        if (younger) walk(younger.to);
+      }
+      roots.forEach(r => walk(r.id));
+      // walkで拾えなかった人を末尾に追加
+      group.forEach(p => { if (!visited.has(p.id)) ordered.push(p); });
+      return ordered;
+    }
+
+    arr.forEach(p => {
+      if (placed.has(p.id)) return;
+      const group = [];
+      collectGroup(p.id, group);
+      result.push(...sortSibGroup(group));
+    });
+
+    return result;
+  }
+  for (let d=0; d<=maxD; d++) levels[d]=sortLevel(levels[d]);
+
+  // ===== 座標計算（家系グループ単位配置） =====
+  // 考え方：
+  //   1. 同世代内で「リンクでつながってない独立グループ」を検出
+  //   2. 各グループを左から順に配置（グループ間に広めのスペース）
+  //   3. 子世代はその親グループの中央の真下に配置
+  //   → これにより別家系が混ざらない
+
+  const SECTION_H = NH + VGAP + LABEL_H;
+  const GROUP_GAP = 28; // グループ間の余白
+
+  // 各世代を「接続グループ」に分割
+  // 配偶者リンク → 無条件でグループ化
+  // older_sibリンク → 共通の親を持つ場合のみグループ化（別家系の混入を防ぐ）
+  function shareParent(idA, idB) {
+    const pA = links.filter(lk=>lk.type==='parent'&&lk.to===idA).map(lk=>lk.from);
+    const pB = links.filter(lk=>lk.type==='parent'&&lk.to===idB).map(lk=>lk.from);
+    return pA.some(pid=>pB.includes(pid));
+  }
+
+  function splitIntoGroups(arr) {
+    const placed = new Set(), groups = [];
+    function collect(id, group) {
+      if (placed.has(id) || !arr.find(x=>x.id===id)) return;
+      placed.add(id); group.push(id);
+      links.forEach(lk => {
+        if (lk.type==='spouse') {
+          const other = lk.from===id ? lk.to : (lk.to===id ? lk.from : null);
+          if (other && arr.find(x=>x.id===other)) collect(other, group);
+        }
+        if (lk.type==='older_sib') {
+          const other = lk.from===id ? lk.to : (lk.to===id ? lk.from : null);
+          if (other && arr.find(x=>x.id===other)) {
+            const pId    = links.filter(lk2=>lk2.type==='parent'&&lk2.to===id).map(lk2=>lk2.from);
+            const pOther = links.filter(lk2=>lk2.type==='parent'&&lk2.to===other).map(lk2=>lk2.from);
+            const bothNoParent = pId.length===0 && pOther.length===0;
+            // 共通の親がある、または両方とも親未登録の場合のみグループ化
+            if (shareParent(id, other) || bothNoParent) collect(other, group);
+          }
+        }
+      });
+    }
+    arr.forEach(p => {
+      if (placed.has(p.id)) return;
+      const g = []; collect(p.id, g); groups.push(g);
+    });
+    return groups;
+  }
+
+  // グループ内のソート（sortLevelと同じロジック）
+  function sortGroup(ids) {
+    const arr = ids.map(id => people.find(p=>p.id===id)).filter(Boolean);
+    const placed = new Set(), result = [];
+    const roots = arr.filter(p =>
+      !links.some(lk => lk.type==='older_sib' && lk.to===p.id && ids.includes(lk.from))
+    );
+    function walk(id) {
+      if (placed.has(id)) return;
+      const p = arr.find(x=>x.id===id); if (!p) return;
+      placed.add(id); result.push(p);
+      // 配偶者を隣に
+      const sp = links.find(lk=>lk.type==='spouse'&&(lk.from===id||lk.to===id)&&ids.includes(lk.from===id?lk.to:lk.from));
+      if (sp) {
+        const sid = sp.from===id ? sp.to : sp.from;
+        if (!placed.has(sid)) { placed.add(sid); result.push(arr.find(x=>x.id===sid)); }
+      }
+      // 次の弟妹へ
+      const yg = links.find(lk=>lk.type==='older_sib'&&lk.from===id&&ids.includes(lk.to));
+      if (yg) walk(yg.to);
+    }
+    roots.forEach(r=>walk(r.id));
+    arr.forEach(p=>{ if(!placed.has(p.id)) result.push(p); });
+    return result.filter(Boolean);
+  }
+
+  // 各世代のグループ配置を計算
+  // posMap: id -> {x, y}
+  const pos = {};
+
+  // 全世代のグループを先に確定
+  const levelGroups = {}; // depth -> [{ids, sortedPeople, width}]
+  for (let d=0; d<=maxD; d++) {
+    const arr = levels[d];
+    const rawGroups = splitIntoGroups(arr);
+    levelGroups[d] = rawGroups.map(ids => {
+      const sorted = sortGroup(ids);
+      const w = sorted.length * NW + (sorted.length-1) * HGAP;
+      return { ids, sorted, width: w };
+    });
+  }
+
+  // 全世代で最大幅を求めてキャンバス幅を決定
+  let canvasW = 300;
+  for (let d=0; d<=maxD; d++) {
+    const gs = levelGroups[d];
+    const totalW = gs.reduce((s,g)=>s+g.width, 0) + (gs.length-1)*GROUP_GAP;
+    if (totalW + 32 > canvasW) canvasW = totalW + 32;
+  }
+
+  // 各世代・各グループのX開始位置を決定
+  // 子グループは親グループの中央の真下に配置する
+  for (let d=0; d<=maxD; d++) {
+    const gs = levelGroups[d];
+    const y = d * SECTION_H + LABEL_H;
+
+    if (d === 0) {
+      // 最上世代は均等に並べる
+      const totalW = gs.reduce((s,g)=>s+g.width,0) + (gs.length-1)*GROUP_GAP;
+      let x = (canvasW - totalW) / 2;
+      gs.forEach(g => {
+        g.sorted.forEach((p,i) => {
+          if (p) pos[p.id] = { x: x + i*(NW+HGAP), y };
+        });
+        g.startX = x;
+        x += g.width + GROUP_GAP;
+      });
+    } else {
+      // 子世代：親グループの中央に揃える
+      gs.forEach(g => {
+        // このグループの親を探す
+        const parentIds = new Set();
+        g.ids.forEach(cid => {
+          links.filter(lk=>lk.type==='parent'&&lk.to===cid).forEach(lk=>parentIds.add(lk.from));
+        });
+
+        let groupStartX;
+        if (parentIds.size > 0) {
+          // 親の中央X を計算
+          const parentXs = [...parentIds].map(pid => pos[pid] ? pos[pid].x + NW/2 : null).filter(v=>v!==null);
+          if (parentXs.length > 0) {
+            const parentMidX = (Math.min(...parentXs) + Math.max(...parentXs)) / 2;
+            groupStartX = parentMidX - g.width / 2;
+          }
+        }
+        // 親が見つからない or 計算できない場合は均等配置
+        if (groupStartX === undefined) {
+          const totalW2 = gs.reduce((s,gg)=>s+gg.width,0)+(gs.length-1)*GROUP_GAP;
+          groupStartX = (canvasW - totalW2) / 2;
+        }
+
+        // 画面外にはみ出さないようクランプ
+        groupStartX = Math.max(8, Math.min(groupStartX, canvasW - g.width - 8));
+
+        g.sorted.forEach((p,i) => {
+          if (p) pos[p.id] = { x: groupStartX + i*(NW+HGAP), y };
+        });
+        g.startX = groupStartX;
+      });
+    }
+  }
+
+  const canvasH = (maxD+1)*SECTION_H + 16;
+
+  const cx  = id => pos[id].x + NW/2;
+  const top = id => pos[id].y + 2;
+  const bot = id => pos[id].y + 54 + 2;
+  const SAND='#E8DDD0', GOLD='#C9A448';
+  let svg='';
+
+  // 配偶者二重線 + 共通子への接続
+  // ※「共通の子」= 両親ともにparentリンクが明示されている子のみ
+  const doneSpouse=new Set();
+  links.filter(lk=>lk.type==='spouse').forEach(lk=>{
+    const key=[lk.from,lk.to].sort().join('|');
+    if (doneSpouse.has(key)||!pos[lk.from]||!pos[lk.to]) return;
+    doneSpouse.add(key);
+    const ax=cx(lk.from), bx=cx(lk.to);
+    const y=pos[lk.from].y+27, lx=Math.min(ax,bx), rx=Math.max(ax,bx), mx=(lx+rx)/2;
+    svg+=`<line x1="${lx}" y1="${y-3.5}" x2="${rx}" y2="${y-3.5}" stroke="${GOLD}" stroke-width="2"/>`;
+    svg+=`<line x1="${lx}" y1="${y+3.5}" x2="${rx}" y2="${y+3.5}" stroke="${GOLD}" stroke-width="2"/>`;
+    svg+=`<polygon points="${mx},${y-8} ${mx+6},${y} ${mx},${y+8} ${mx-6},${y}" fill="${GOLD}" opacity="0.75"/>`;
+
+    // 共通の子＝「この夫婦の両方」からparentリンクがある子だけ
+    const cA=links.filter(l=>l.type==='parent'&&l.from===lk.from).map(l=>l.to);
+    const cB=links.filter(l=>l.type==='parent'&&l.from===lk.to).map(l=>l.to);
+    const shared=cA.filter(id=>cB.includes(id)&&pos[id]);
+    if (!shared.length) return;
+    const midY=bot(lk.from)+(top(shared[0])-bot(lk.from))/2;
+    svg+=`<line x1="${mx}" y1="${y+4}" x2="${mx}" y2="${midY}" stroke="${SAND}" stroke-width="2"/>`;
+    if (shared.length>1) {
+      const lc=Math.min(...shared.map(cx)), rc=Math.max(...shared.map(cx));
+      svg+=`<line x1="${lc}" y1="${midY}" x2="${rc}" y2="${midY}" stroke="${SAND}" stroke-width="2"/>`;
+    }
+    shared.forEach(cid=>{ svg+=`<line x1="${cx(cid)}" y1="${midY}" x2="${cx(cid)}" y2="${top(cid)}" stroke="${SAND}" stroke-width="2"/>`; });
+  });
+
+  // 親子線
+  // 配偶者リンクのある夫婦の共通の子は doneSpouse で処理済み → skip
+  // 配偶者の親への線も引かない（義理の親は別家系）
+  const handledKids=new Set();
+  links.filter(lk=>lk.type==='spouse').forEach(lk=>{
+    const key=[lk.from,lk.to].sort().join('|');
+    if (!doneSpouse.has(key)) return;
+    const cA=links.filter(l=>l.type==='parent'&&l.from===lk.from).map(l=>l.to);
+    const cB=links.filter(l=>l.type==='parent'&&l.from===lk.to).map(l=>l.to);
+    cA.filter(id=>cB.includes(id)).forEach(id=>handledKids.add(id));
+  });
+
+  // 「配偶者の親」セットを作る
+  // 自分の配偶者のparentリンク先 = 義理の親 → 線を引かない
+  const inLawLinks = new Set(); // "親ID→子ID" の文字列セット
+  links.filter(lk=>lk.type==='spouse').forEach(lk=>{
+    // lk.from の配偶者は lk.to、lk.toの親はlk.fromにとって義理の親
+    links.filter(l=>l.type==='parent'&&l.to===lk.from).forEach(l=>{
+      inLawLinks.add(l.from+'->'+lk.to); // lk.fromの親 → lk.toへの線は引かない
+    });
+    links.filter(l=>l.type==='parent'&&l.to===lk.to).forEach(l=>{
+      inLawLinks.add(l.from+'->'+lk.from); // lk.toの親 → lk.fromへの線は引かない
+    });
+  });
+
+  links.filter(lk=>lk.type==='parent').forEach(lk=>{
+    if (!pos[lk.from]||!pos[lk.to]) return;
+    if (handledKids.has(lk.to)) return; // 配偶者ペアで処理済み
+    if (inLawLinks.has(lk.from+'->'+lk.to)) return; // 義理の親子線はスキップ
+    // 個別に縦線＋横線で繋ぐ（片親 or 配偶者リンクなし）
+    const midY=bot(lk.from)+(top(lk.to)-bot(lk.from))/2;
+    svg+=`<line x1="${cx(lk.from)}" y1="${bot(lk.from)}" x2="${cx(lk.from)}" y2="${midY}" stroke="${SAND}" stroke-width="2"/>`;
+    svg+=`<line x1="${cx(lk.from)}" y1="${midY}" x2="${cx(lk.to)}" y2="${midY}" stroke="${SAND}" stroke-width="2"/>`;
+    svg+=`<line x1="${cx(lk.to)}" y1="${midY}" x2="${cx(lk.to)}" y2="${top(lk.to)}" stroke="${SAND}" stroke-width="2"/>`;
+  });
+
+  // 兄弟線：なし（親子ブラケットで関係は表現済み）
+
+  // DOM
+  wrap.innerHTML='';
+  wrap.style.width=canvasW+'px'; wrap.style.height=canvasH+'px';
+  const svgEl=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svgEl.setAttribute('width',canvasW); svgEl.setAttribute('height',canvasH);
+  svgEl.style.cssText='position:absolute;top:0;left:0;pointer-events:none;';
+  svgEl.innerHTML=svg; wrap.appendChild(svgEl);
+
+  // 本人の正規化深さを基準にラベルを決める
+  const self = people.find(p => p.relation === '本人');
+  const selfNormD = self ? (normD[self.id] ?? 0) : 0;
+
+  function genLabel(d) {
+    const diff = d - selfNormD;
+    if (diff === 0)  return '自分・きょうだい世代';
+    if (diff === -1) return '親世代';
+    if (diff === -2) return '祖父母世代';
+    if (diff === -3) return '曾祖父母世代';
+    if (diff === 1)  return '子世代';
+    if (diff === 2)  return '孫世代';
+    return diff < 0 ? `${Math.abs(diff)}世代上` : `${diff}世代下`;
+  }
+
+  for (let d=0; d<=maxD; d++) {
+    const lbl=document.createElement('div');
+    lbl.className='tree-section-label';
+    lbl.textContent=genLabel(d);
+    lbl.style.top=(d*SECTION_H)+'px';
+    wrap.appendChild(lbl);
+  }
+
+  people.forEach(p=>{
+    if (!pos[p.id]) return;
+    const {x,y}=pos[p.id];
+    const emoji=p.gender==='female'?'👩':'👨';
+    const gc=p.gender==='female'?'female':'male';
+    const sc=p.relation==='本人'?' self':'';
+    const av=p.photo?`<div class="tree-avatar ${gc}${sc}"><img src="${p.photo}" alt=""></div>`:`<div class="tree-avatar ${gc}${sc}">${emoji}</div>`;
+    const ns=p.name.length>5?p.name.substr(0,5)+'…':p.name;
+    const age=calcAge(p.birthday);
+    const nickname=p.nickname||'';
+    const callLabel=(nickname||age!==null)
+      ? `<div class="tree-call">${[nickname, age!==null?age+'歳':null].filter(Boolean).join('・')}</div>`
+      : '';
+    const node=document.createElement('div');
+    node.className='tree-node';
+    node.style.left=x+'px'; node.style.top=y+'px'; node.style.width=NW+'px';
+    node.innerHTML=`${av}<div class="tree-name">${ns}</div><div class="tree-relation">${p.relation}</div>${callLabel}`;
+    node.onclick=()=>openDetail(p.id);
+    wrap.appendChild(node);
+  });
+}
+
+// ===== CARDS =====
+function renderCards(filter='') {
+  const grid=document.getElementById('card-grid');
+  const list=filter ? people.filter(p=>p.name.includes(filter)||p.relation.includes(filter)||(p.kana||'').includes(filter)) : people;
+  if (!list.length) {
+    grid.innerHTML=`<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">${filter?'🔍':'🌱'}</div><div class="empty-state-text">${filter?'見つかりませんでした':'まだ誰も登録されていません<br>右上の「＋ 追加」から始めよう！'}</div></div>`;
+    return;
+  }
+  grid.innerHTML=list.map(p=>{
+    const age=calcAge(p.birthday), gc=p.gender==='female'?'female':'male';
+    const emoji=p.gender==='female'?'👩':'👨';
+    const av=p.photo?`<div class="card-avatar"><img src="${p.photo}" alt=""></div>`:`<div class="card-avatar">${emoji}</div>`;
+    const badge=isBirthdayToday(p.birthday)?`<div class="card-birthday-badge">🎂 今日誕生日！</div>`:isBirthdaySoon(p.birthday,14)?`<div class="card-birthday-badge">🎁 もうすぐ誕生日</div>`:'';
+    return `<div class="person-card ${gc}" onclick="openDetail('${p.id}')">${av}<div class="card-name">${p.name}</div><div class="card-relation">${p.relation}</div>${age!==null?`<div class="card-age">${age}歳</div>`:''}${badge}</div>`;
+  }).join('');
+}
+function filterCards(v){renderCards(v);}
+
+// ===== DETAIL =====
+function openDetail(id) {
+  const p=people.find(x=>x.id===id); if(!p) return;
+  const age=calcAge(p.birthday);
+  const emoji=p.gender==='female'?'👩':'👨';
+  const av=p.photo?`<div class="detail-avatar"><img src="${p.photo}" alt=""></div>`:`<div class="detail-avatar">${emoji}</div>`;
+
+  const relatedLinks=links.filter(lk=>lk.from===id||lk.to===id);
+  const famItems=relatedLinks.map(lk=>{
+    const oid=lk.from===id?lk.to:lk.from;
+    const other=people.find(x=>x.id===oid); if(!other) return null;
+    let label='';
+    if (lk.type==='spouse') label='配偶者';
+    else if (lk.type==='parent'&&lk.from===id) label='子';
+    else if (lk.type==='parent'&&lk.to===id) label='親';
+    else if (lk.type==='older_sib'&&lk.from===id) label='弟・妹';
+    else if (lk.type==='older_sib'&&lk.to===id) label='兄・姉';
+    return `${label}：${other.name}（${other.relation}）`;
+  }).filter(Boolean);
+
+  let html=`<div class="detail-hero">${av}<div class="detail-hero-info"><div class="detail-hero-name">${p.name}</div>${p.kana?`<div class="detail-hero-kana">${p.kana}</div>`:''}<div class="detail-hero-relation">${p.relation}</div></div></div><div class="detail-body">`;
+  let basic='';
+  if (p.birthday) basic+=`<div class="info-row"><div class="info-icon">🎂</div><div class="info-content"><div class="info-label">誕生日</div><div class="info-value">${fmtBd(p.birthday)}${age!==null?` （${age}歳）`:''}</div></div></div>`;
+  if (p.phone) basic+=`<div class="info-row"><div class="info-icon">📞</div><div class="info-content"><div class="info-label">電話</div><div class="info-value"><a href="tel:${p.phone}" style="color:var(--terracotta);text-decoration:none">${p.phone}</a></div></div></div>`;
+  if (p.address) basic+=`<div class="info-row"><div class="info-icon">🏠</div><div class="info-content"><div class="info-label">住所</div><div class="info-value">${p.address}</div></div></div>`;
+  if (basic) html+=`<div class="info-section"><div class="info-section-title">📋 基本情報</div>${basic}</div>`;
+  let likes='';
+  if (p.likes) likes+=`<div class="info-row"><div class="info-icon">❤️</div><div class="info-content"><div class="info-label">好き</div><div class="info-value">${p.likes}</div></div></div>`;
+  if (p.dislikes) likes+=`<div class="info-row"><div class="info-icon">🚫</div><div class="info-content"><div class="info-label">苦手</div><div class="info-value">${p.dislikes}</div></div></div>`;
+  if (likes) html+=`<div class="info-section"><div class="info-section-title">💝 好み・注意</div>${likes}</div>`;
+  if (famItems.length) html+=`<div class="info-section"><div class="info-section-title">🌳 家族関係</div>${famItems.map(s=>`<div class="info-row"><div class="info-icon">👥</div><div class="info-content"><div class="info-value">${s}</div></div></div>`).join('')}</div>`;
+  if (p.memo) html+=`<div class="info-section"><div class="info-section-title">📝 メモ</div><div class="memo-box">${p.memo}</div></div>`;
+  html+=`<div class="detail-actions"><button class="btn-edit" onclick="openEditForm('${p.id}')">✏️ 編集</button><button class="btn-delete" onclick="deletePerson('${p.id}')">🗑️</button></div></div>`;
+
+  document.getElementById('detail-content').innerHTML=html;
+  document.getElementById('detail-modal').classList.add('open');
+}
+function closeDetailModal(){document.getElementById('detail-modal').classList.remove('open');}
+document.getElementById('detail-modal').addEventListener('click',function(e){if(e.target===this)closeDetailModal();});
+
+// ===== DELETE =====
+function deletePerson(id){
+  if(!confirm('この人物を削除しますか？')) return;
+  people=people.filter(p=>p.id!==id);
+  links=links.filter(lk=>lk.from!==id&&lk.to!==id);
+  saveData(); closeDetailModal(); renderTree(); renderCards();
+}
+
+// ===== FORM =====
+let currentGender='male', currentEditId=null, currentAnchorId=null, currentRelType=null, currentSecondParentId=undefined;
+
+const REL_TYPES=[
+  {type:'parent_of',    icon:'⬇️', label:'この人は\n〇〇さんの子供'},
+  {type:'child_of',     icon:'⬆️', label:'この人は\n〇〇さんの親'},
+  {type:'older_sib_of', icon:'👆', label:'この人は\n〇〇さんの兄・姉'},
+  {type:'younger_sib_of',icon:'👇',label:'この人は\n〇〇さんの弟・妹'},
+  {type:'spouse_of',    icon:'💑', label:'この人は\n〇〇さんの配偶者'},
+];
+
+function openAddForm(){
+  currentEditId=null; currentAnchorId=null; currentRelType=null; currentSecondParentId=undefined; currentGender='male';
+  document.getElementById('form-modal-title').textContent='人物を追加';
+  ['f-name','f-kana','f-relation','f-nickname','f-birthday','f-phone','f-address','f-likes','f-dislikes','f-memo'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('photo-data').value=''; resetPhotoPreview(); updateGenderUI(); renderRelPicker();
+  document.getElementById('form-modal').classList.add('open');
+}
+function openEditForm(id){
+  const p=people.find(x=>x.id===id); if(!p) return;
+  closeDetailModal();
+  currentEditId=id; currentAnchorId=null; currentRelType=null; currentSecondParentId=undefined; currentGender=p.gender||'male';
+  document.getElementById('form-modal-title').textContent='人物を編集';
+  document.getElementById('f-name').value=p.name||'';
+  document.getElementById('f-kana').value=p.kana||'';
+  document.getElementById('f-nickname').value=p.nickname||'';
+  document.getElementById('f-relation').value=p.relation||'';
+  document.getElementById('f-birthday').value=p.birthday||'';
+  document.getElementById('f-phone').value=p.phone||'';
+  document.getElementById('f-address').value=p.address||'';
+  document.getElementById('f-likes').value=p.likes||'';
+  document.getElementById('f-dislikes').value=p.dislikes||'';
+  document.getElementById('f-memo').value=p.memo||'';
+  document.getElementById('photo-data').value=p.photo||'';
+  setPhotoPreview(p.photo); updateGenderUI(); renderRelPicker();
+  document.getElementById('form-modal').classList.add('open');
+}
+function closeFormModal(){document.getElementById('form-modal').classList.remove('open');}
+document.getElementById('form-modal').addEventListener('click',function(e){if(e.target===this)closeFormModal();});
+
+function selectGender(g){currentGender=g; updateGenderUI();}
+function updateGenderUI(){
+  document.getElementById('gender-male').className='gender-option male'+(currentGender==='male'?' selected':'');
+  document.getElementById('gender-female').className='gender-option female'+(currentGender==='female'?' selected':'');
+}
+function resetPhotoPreview(){
+  const c=document.getElementById('photo-preview-circle');
+  const img=c.querySelector('img'); if(img) img.remove();
+  document.getElementById('photo-placeholder').style.display='';
+  document.getElementById('photo-placeholder').textContent='👤';
+}
+function setPhotoPreview(src){
+  const c=document.getElementById('photo-preview-circle');
+  const img=c.querySelector('img'); if(img) img.remove();
+  if(src){
+    document.getElementById('photo-placeholder').style.display='none';
+    const i=document.createElement('img'); i.src=src; c.appendChild(i);
+  } else { document.getElementById('photo-placeholder').style.display=''; }
+}
+function handlePhotoUpload(input){
+  const file=input.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=e=>{document.getElementById('photo-data').value=e.target.result; setPhotoPreview(e.target.result);};
+  r.readAsDataURL(file);
+}
+
+function renderRelPicker(){
+  const candidates=people.filter(p=>p.id!==currentEditId);
+  const al=document.getElementById('rel-anchor-list');
+
+  // 編集モードの時だけ「現在のつながり」を表示
+  const section=document.getElementById('current-links-section');
+  if (currentEditId) {
+    section.style.display='block';
+    renderCurrentLinks();
+  } else {
+    section.style.display='none';
+  }
+
+  if (!candidates.length) {
+    al.innerHTML='<div class="rel-anchor-item" style="color:var(--clay);cursor:default">まだ他の人物がいません</div>';
+    document.getElementById('rel-type-step').style.display='none'; return;
+  }
+  al.innerHTML=candidates.map(p=>{
+    const sel=p.id===currentAnchorId;
+    const emoji=p.gender==='female'?'👩':'👨';
+    const av=p.photo?`<div class="rel-anchor-avatar"><img src="${p.photo}" alt=""></div>`:`<div class="rel-anchor-avatar">${emoji}</div>`;
+    return `<div class="rel-anchor-item${sel?' selected':''}" onclick="selectAnchor('${p.id}')">${av}<span>${p.name}（${p.relation}）</span>${sel?'<span style="margin-left:auto">✅</span>':''}</div>`;
+  }).join('');
+  renderRelTypeStep();
+}
+
+function renderCurrentLinks(){
+  const listEl=document.getElementById('current-links-list');
+  const myLinks=links.filter(lk=>lk.from===currentEditId||lk.to===currentEditId);
+  if (!myLinks.length){
+    listEl.innerHTML='<div class="no-links-msg">まだつながりが登録されていません</div>';
+    return;
+  }
+  const typeLabel=(lk)=>{
+    const isFrom=lk.from===currentEditId;
+    if (lk.type==='spouse') return {icon:'💑', text:'配偶者'};
+    if (lk.type==='parent') return isFrom
+      ? {icon:'⬇️', text:'子供'}
+      : {icon:'⬆️', text:'親'};
+    if (lk.type==='older_sib') return isFrom
+      ? {icon:'👇', text:'弟・妹（この人が年上）'}
+      : {icon:'👆', text:'兄・姉（この人が年上）'};
+    return {icon:'🔗', text:'関係'};
+  };
+  listEl.innerHTML=myLinks.map((lk,i)=>{
+    const otherId=lk.from===currentEditId?lk.to:lk.from;
+    const other=people.find(p=>p.id===otherId);
+    if (!other) return '';
+    const {icon,text}=typeLabel(lk);
+    const lkIndex=links.indexOf(lk);
+    return `<div class="current-link-item">
+      <span class="current-link-type">${icon}</span>
+      <div class="current-link-text">
+        <span class="current-link-name">${other.name}</span>（${other.relation}）<br>
+        <span style="color:var(--clay)">${text}</span>
+      </div>
+      <button class="current-link-del" onclick="deleteLink(${lkIndex})">✕ 削除</button>
+    </div>`;
+  }).join('');
+}
+
+function deleteLink(idx){
+  if (!confirm('このつながりを削除しますか？')) return;
+  links.splice(idx,1);
+  saveData();
+  renderCurrentLinks(); // リスト再描画
+  renderTree();
+}
+function selectAnchor(id){
+  currentAnchorId=id; currentRelType=null; currentSecondParentId=null;
+  renderRelPicker();
+}
+function renderRelTypeStep(){
+  const step=document.getElementById('rel-type-step');
+  if (!currentAnchorId){step.style.display='none'; document.getElementById('second-parent-step').style.display='none'; return;}
+  step.style.display='block';
+  const anchor=people.find(p=>p.id===currentAnchorId);
+  const an=anchor?anchor.name:'相手';
+  document.getElementById('rel-type-grid').innerHTML=REL_TYPES.map(rt=>{
+    const lbl=rt.label.replace(/〇〇/g,an);
+    const sel=rt.type===currentRelType;
+    return `<div class="rel-type-btn${sel?' selected':''}" onclick="selectRelType('${rt.type}')"><span class="rel-icon">${rt.icon}</span>${lbl}</div>`;
+  }).join('');
+  updateRelSummary();
+  renderSecondParentStep();
+}
+function selectRelType(type){
+  currentRelType=type;
+  currentSecondParentId=undefined;
+  renderRelTypeStep();
+}
+function renderSecondParentStep(){
+  const step=document.getElementById('second-parent-step');
+  if (currentRelType !== 'parent_of'){ step.style.display='none'; return; }
+  step.style.display='block';
+
+  const candidates=people.filter(p=>p.id!==currentEditId && p.id!==currentAnchorId);
+  const list=document.getElementById('second-parent-list');
+  if (!candidates.length){
+    list.innerHTML='<div class="rel-anchor-item" style="color:var(--clay);cursor:default;font-size:12px">他に登録済みの人がいません</div>';
+    return;
+  }
+  // undefined=未選択、null=「なし」を明示選択、string=人物ID
+  const noneSelected = currentSecondParentId === null;
+  const unselected   = currentSecondParentId === undefined;
+  list.innerHTML =
+    `<div class="rel-anchor-item${noneSelected?' selected':''}" onclick="selectSecondParent(null)">` +
+      `<span style="font-size:16px">🚫</span><span>なし（片親のみ）</span>` +
+      `${noneSelected?'<span style="margin-left:auto">✅</span>':''}` +
+    `</div>` +
+    candidates.map(p=>{
+      const sel = p.id === currentSecondParentId;
+      const emoji=p.gender==='female'?'👩':'👨';
+      const av=p.photo?`<div class="rel-anchor-avatar"><img src="${p.photo}" alt=""></div>`:`<div class="rel-anchor-avatar">${emoji}</div>`;
+      return `<div class="rel-anchor-item${sel?' selected':''}" onclick="selectSecondParent('${p.id}')">` +
+        `${av}<span>${p.name}（${p.relation}）</span>` +
+        `${sel?'<span style="margin-left:auto">✅</span>':''}` +
+      `</div>`;
+    }).join('');
+}
+function selectSecondParent(id){
+  currentSecondParentId=id;
+  renderSecondParentStep();
+  updateRelSummary();
+}
+function updateRelSummary(){
+  const el=document.getElementById('rel-summary');
+  if(!currentAnchorId||!currentRelType){el.textContent='関係を選んでください';return;}
+  const anchor=people.find(p=>p.id===currentAnchorId);
+  const an=anchor?anchor.name:'相手';
+  const nn=document.getElementById('f-name').value||'この人';
+  const sp2 = (currentSecondParentId && currentSecondParentId !== null)
+    ? people.find(p=>p.id===currentSecondParentId) : null;
+  const map={
+    parent_of: sp2
+      ? `${an} と ${sp2.name} それぞれから線が繋がります`
+      : `${nn} は ${an} の子供 → ${an} から1本線で繋がります`,
+    child_of:`${nn} は ${an} の親 → 1世代上に並びます`,
+    older_sib_of:`${nn} は ${an} の兄・姉 → 同じ世代に並びます`,
+    younger_sib_of:`${nn} は ${an} の弟・妹 → 同じ世代に並びます`,
+    spouse_of:`${nn} と ${an} は配偶者 → 隣に並んで二重線でつながります`,
+  };
+  el.textContent=map[currentRelType]||'';
+}
+document.getElementById('f-name').addEventListener('input',updateRelSummary);
+
+function savePerson(){
+  const name=document.getElementById('f-name').value.trim();
+  if(!name){alert('名前を入力してください');return;}
+  const relation=document.getElementById('f-relation').value.trim();
+  if(!relation){alert('続柄を入力してください');return;}
+
+  const pData={name,kana:document.getElementById('f-kana').value.trim(),relation,gender:currentGender,
+    nickname:document.getElementById('f-nickname').value.trim(),
+    birthday:document.getElementById('f-birthday').value,phone:document.getElementById('f-phone').value.trim(),
+    address:document.getElementById('f-address').value.trim(),likes:document.getElementById('f-likes').value.trim(),
+    dislikes:document.getElementById('f-dislikes').value.trim(),memo:document.getElementById('f-memo').value.trim(),
+    photo:document.getElementById('photo-data').value};
+
+  let savedId;
+  if (currentEditId) {
+    const idx=people.findIndex(p=>p.id===currentEditId);
+    if(idx>=0){people[idx]={...people[idx],...pData}; savedId=currentEditId;}
+  } else {
+    pData.id=genId(); people.push(pData); savedId=pData.id;
+  }
+
+  // リンク追加
+  if (savedId&&currentAnchorId&&currentRelType) {
+    const dup=(f,t,ty)=>links.some(lk=>lk.from===f&&lk.to===t&&lk.type===ty);
+    const add=(f,t,ty)=>{if(!dup(f,t,ty))links.push({from:f,to:t,type:ty});};
+    if (currentRelType==='parent_of'){
+      add(currentAnchorId,savedId,'parent');
+      if (typeof currentSecondParentId === 'string'){
+        // もう1人の親リンクだけ追加（配偶者リンクは自動で作らない）
+        add(currentSecondParentId,savedId,'parent');
+      }
+    }
+    else if (currentRelType==='child_of')       add(savedId,currentAnchorId,'parent');
+    else if (currentRelType==='older_sib_of')   add(savedId,currentAnchorId,'older_sib');
+    else if (currentRelType==='younger_sib_of') add(currentAnchorId,savedId,'older_sib');
+    else if (currentRelType==='spouse_of')      add(currentAnchorId,savedId,'spouse');
+  }
+
+  saveData(); closeFormModal(); renderTree(); renderCards();
+  showToast('✅ 保存しました！');
+}
+
+// ===== TABS =====
+function switchTab(tab){
+  const tabs=['tree','cards','birthday','settings'];
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',tabs[i]===tab));
+  tabs.forEach(t=>{
+    const el=document.getElementById('view-'+t);
+    if(el) el.classList.toggle('active',t===tab);
+  });
+  if(tab==='tree') renderTree();
+  if(tab==='cards') renderCards();
+  if(tab==='birthday') renderBirthday();
+}
+
+// ===== 誕生日一覧 =====
+function renderBirthday(){
+  const el=document.getElementById('birthday-content');
+  const hasBd=people.filter(p=>p.birthday);
+  if(!hasBd.length){
+    el.innerHTML=`<div class="bd-empty">誕生日が登録されている人がいません<br>人物を編集して誕生日を追加してね🎂</div>`;
+    return;
+  }
+  const now=new Date();
+  const thisMonth=now.getMonth(); // 0-11
+  const nextMonth=(thisMonth+1)%12;
+
+  function getDaysUntil(bd){
+    const b=new Date(bd);
+    const next=new Date(now.getFullYear(),b.getMonth(),b.getDate());
+    if(next<now) next.setFullYear(now.getFullYear()+1);
+    return Math.round((next-now)/86400000);
+  }
+
+  // 今年の誕生日順でソート
+  const sorted=[...hasBd].sort((a,b)=>{
+    return getDaysUntil(a.birthday)-getDaysUntil(b.birthday);
+  });
+
+  const thisMonthPeople=sorted.filter(p=>new Date(p.birthday).getMonth()===thisMonth);
+  const nextMonthPeople=sorted.filter(p=>new Date(p.birthday).getMonth()===nextMonth);
+  const otherPeople=sorted.filter(p=>{
+    const m=new Date(p.birthday).getMonth();
+    return m!==thisMonth && m!==nextMonth;
+  });
+
+  function bdCard(p){
+    const age=calcAge(p.birthday);
+    const isToday=isBirthdayToday(p.birthday);
+    const days=getDaysUntil(p.birthday);
+    const emoji=p.gender==='female'?'👩':'👨';
+    const av=p.photo?`<div class="bd-avatar"><img src="${p.photo}" alt=""></div>`:`<div class="bd-avatar">${emoji}</div>`;
+    const todayBadge=isToday?`<span class="bd-today-badge">今日🎉</span>`:'';
+    const daysStr=isToday?'今日！':days===1?'明日':days+'日後';
+    return `<div class="bd-card" onclick="openDetail('${p.id}')">
+      ${av}
+      <div class="bd-info">
+        <div class="bd-name">${p.name}${todayBadge}</div>
+        <div class="bd-sub">${p.relation}${p.nickname?'（'+p.nickname+'）':''}${age!==null?' ・ '+age+'歳':''}</div>
+        <div class="bd-date">🎂 ${fmtBd(p.birthday)}　<span style="font-size:11px;color:var(--clay)">${daysStr}</span></div>
+      </div>
+    </div>`;
+  }
+
+  let html='';
+  const monthName=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  if(thisMonthPeople.length){
+    html+=`<div class="bd-month-label">📅 今月（${monthName[thisMonth]}）</div>`;
+    html+=thisMonthPeople.map(bdCard).join('');
+  }
+  if(nextMonthPeople.length){
+    html+=`<div class="bd-month-label">📅 来月（${monthName[nextMonth]}）</div>`;
+    html+=nextMonthPeople.map(bdCard).join('');
+  }
+  if(otherPeople.length){
+    html+=`<div class="bd-month-label">📅 それ以降</div>`;
+    html+=otherPeople.map(bdCard).join('');
+  }
+  el.innerHTML=html;
+}
+
+// ===== エクスポート =====
+function exportData(){
+  const data={people,links,exportedAt:new Date().toISOString(),version:2};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  const d=new Date();
+  a.download=`family-note-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ===== インポート =====
+function importData(input){
+  const file=input.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      if(!data.people||!data.links) throw new Error('形式が違います');
+      if(!confirm(`${data.people.length}人のデータを読み込みます。現在のデータは上書きされます。よろしいですか？`)) return;
+      people=data.people; links=data.links;
+      saveData(); renderTree(); renderCards();
+      showToast('✅ インポート完了！');
+    }catch(err){
+      alert('読み込みに失敗しました。ファミリーノートのバックアップファイルか確認してください。');
+    }
+  };
+  r.readAsText(file);
+  input.value='';
+}
+
+// ===== 全データ削除 =====
+function clearAllData(){
+  if(!confirm('本当に全データを削除しますか？元に戻せません。')) return;
+  people=[]; links=[];
+  saveData(); renderTree(); renderCards();
+  showToast('🗑️ データを削除しました');
+}
+
+// ===== 印刷 =====
+function printView(){
+  const area=document.getElementById('print-area');
+  const d=new Date();
+  let html=`<div class="print-title">🌿 ファミリーノート（${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日）</div><div class="print-grid">`;
+  html+=people.map(p=>{
+    const age=calcAge(p.birthday);
+    const emoji=p.gender==='female'?'👩':'👨';
+    const av=p.photo?`<div class="print-avatar"><img src="${p.photo}" alt=""></div>`:`<div class="print-avatar">${emoji}</div>`;
+    const infos=[];
+    if(p.birthday) infos.push(`🎂 ${fmtBd(p.birthday)}${age!==null?' （'+age+'歳）':''}`);
+    if(p.phone) infos.push(`📞 ${p.phone}`);
+    if(p.address) infos.push(`🏠 ${p.address}`);
+    if(p.likes) infos.push(`❤️ ${p.likes}`);
+    if(p.dislikes) infos.push(`🚫 ${p.dislikes}`);
+    return `<div class="print-card">${av}<div><div class="print-name">${p.name}</div><div class="print-sub">${p.relation}${p.nickname?' ('+p.nickname+')':''}</div><div class="print-info">${infos.join('<br>')}</div></div></div>`;
+  }).join('');
+  html+='</div>';
+  area.innerHTML=html;
+  area.style.display='block';
+  window.print();
+  area.style.display='none';
+}
+
+// ===== トースト =====
+function showToast(msg){
+  const n=document.createElement('div');
+  n.style.cssText='position:fixed;top:80px;left:50%;transform:translateX(-50%);background:var(--deep);color:white;padding:12px 24px;border-radius:24px;font-size:14px;z-index:400;box-shadow:0 4px 16px rgba(0,0,0,0.2);white-space:nowrap';
+  n.textContent=msg; document.body.appendChild(n);
+  setTimeout(()=>n.remove(),2500);
+}
+
+// ===== ピンチズーム =====
+(function(){
+  const container=document.querySelector('.tree-container');
+  let scale=1, startDist=0, startScale=1;
+  container.addEventListener('touchstart',e=>{
+    if(e.touches.length===2){
+      startDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+      startScale=scale;
+    }
+  },{passive:true});
+  container.addEventListener('touchmove',e=>{
+    if(e.touches.length===2){
+      e.preventDefault();
+      const dist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+      scale=Math.min(Math.max(startScale*(dist/startDist),0.4),3);
+      document.getElementById('tree-wrap').style.transform=`scale(${scale})`;
+      document.getElementById('tree-wrap').style.transformOrigin='top center';
+    }
+  },{passive:false});
+})();
+
+// ===== UTILS =====
+function calcAge(bd){if(!bd) return null; const b=new Date(bd),t=new Date(); let a=t.getFullYear()-b.getFullYear(); if(t.getMonth()<b.getMonth()||(t.getMonth()===b.getMonth()&&t.getDate()<b.getDate()))a--; return a;}
+function isBirthdayToday(bd){if(!bd)return false; const b=new Date(bd),t=new Date(); return b.getMonth()===t.getMonth()&&b.getDate()===t.getDate();}
+function isBirthdaySoon(bd,days=7){if(!bd)return false; const b=new Date(bd),t=new Date(); const n=new Date(t.getFullYear(),b.getMonth(),b.getDate()); if(n<t)n.setFullYear(t.getFullYear()+1); return(n-t)/86400000<=days;}
+function fmtBd(bd){if(!bd)return''; const b=new Date(bd); return`${b.getMonth()+1}月${b.getDate()}日`;}
+
+// ===== INIT =====
+loadData();
+loadSample();
+renderTree();
+</script>
+</body>
+</html>
